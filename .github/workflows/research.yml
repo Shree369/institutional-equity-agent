@@ -1,0 +1,29 @@
+name: Indian equity research
+on:
+  schedule:
+    - cron: '17 14 * * 1-5'
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency: daily-research
+jobs:
+  research:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
+      - run: python agent.py
+        env:
+          NSE_MCP_URL: ${{ secrets.NSE_MCP_URL }}
+      - name: Publish derived research in job summary
+        if: always()
+        run: python summary.py >> "$GITHUB_STEP_SUMMARY"
